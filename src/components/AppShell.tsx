@@ -10,6 +10,8 @@ import { ErrorState, Loading, cx } from './ui';
 import { inputCls } from './forms';
 import { Icons } from './icons';
 import { Logo } from './brand/Logo';
+import { LANDING } from '@/lib/roles';
+import { MobileBackBar, MobileBottomBar } from '@/mobile';
 
 function initials(name: string) {
   return name.replace(/\[.*?\]/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
@@ -64,7 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const logout = async () => {
     await fetch('/auth/logout', { method: 'POST' }).catch(() => undefined);
     qc.clear();
-    window.location.assign('/login');
+    window.location.replace('/login');
   };
 
   return (
@@ -97,15 +99,23 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Icons.logout size={20} />
             </button>
           </div>
+          <div className="mt-3 border-t border-white/5 pt-2.5">
+            <Link
+              href="/privacy-policy/"
+              className="block text-xs text-slate-400 transition hover:text-slate-200"
+            >
+              Privacy Policy
+            </Link>
+          </div>
         </div>
       </aside>
       {menuOpen && <div className="fixed inset-0 z-30 bg-slate-900/50 lg:hidden" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
 
       <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200/80 bg-white/85 px-4 backdrop-blur sm:px-6">
-        <button type="button" className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Open menu">
+        <button type="button" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Open menu">
           <Icons.menu size={22} />
         </button>
-        <form onSubmit={search} role="search" className="relative flex-1">
+        <form onSubmit={search} role="search" className="relative min-w-0 flex-1">
           <label htmlFor="global-search" className="sr-only">Search</label>
           <Icons.search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -116,7 +126,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             className={cx(inputCls, 'max-w-xl bg-slate-50 pl-10')}
           />
         </form>
-        <Link href="/notifications" className="relative rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label={`Notifications (${unread.data?.unread_count ?? 0} unread)`}>
+        <Link href="/notifications" className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:min-h-0 lg:min-w-0" aria-label={`Notifications (${unread.data?.unread_count ?? 0} unread)`}>
           <Icons.bell size={22} />
           {!!unread.data?.unread_count && (
             <span className="absolute right-0.5 top-0.5 min-w-[18px] rounded-full bg-red-600 px-1 text-center text-[10px] font-bold leading-[18px] text-white">{unread.data.unread_count}</span>
@@ -128,7 +138,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">{children}</main>
+      <main className="mx-auto max-w-7xl p-4 pb-24 sm:p-6 lg:p-8 lg:pb-8">
+        <MobileBackBar landingHref={LANDING[user.role] || '/packages'} canScan={user.role !== 'FACTORY'} />
+        {children}
+      </main>
+      <MobileBottomBar user={user} unreadCount={unread.data?.unread_count ?? 0} onLogout={logout} />
     </div>
   );
 }

@@ -35,8 +35,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={cx(
         'inline-flex items-center justify-center gap-2 rounded-lg font-semibold shadow-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed',
         size === 'sm' && 'px-2.5 py-1.5 text-xs',
-        size === 'md' && 'px-3.5 py-2 text-sm',
-        size === 'lg' && 'px-5 py-3 text-base',
+        size === 'md' && 'min-h-[44px] sm:min-h-0 px-3.5 py-2 text-sm',
+        size === 'lg' && 'min-h-[48px] px-5 py-3 text-base',
         BUTTON[variant],
         className,
       )}
@@ -56,7 +56,7 @@ export function LinkButton({ href, children, variant = 'secondary', size = 'md' 
       href={href}
       className={cx(
         'inline-flex items-center justify-center gap-2 rounded-lg font-semibold shadow-sm transition',
-        size === 'sm' ? 'px-2.5 py-1.5 text-xs' : size === 'lg' ? 'px-5 py-3 text-base' : 'px-3.5 py-2 text-sm',
+        size === 'sm' ? 'px-2.5 py-1.5 text-xs' : size === 'lg' ? 'min-h-[48px] px-5 py-3 text-base' : 'min-h-[44px] sm:min-h-0 px-3.5 py-2 text-sm',
         BUTTON[variant],
       )}
     >
@@ -140,9 +140,9 @@ export function Card({ title, actions, children, className }: {
 export function PageHeader({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
-        {subtitle && <div className="mt-1 text-sm text-slate-500">{subtitle}</div>}
+      <div className="min-w-0 flex-1">
+        <h1 className="break-words text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
+        {subtitle && <div className="mt-1 break-words text-sm text-slate-500">{subtitle}</div>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -197,9 +197,9 @@ export function DL({ items }: { items: [ReactNode, ReactNode][] }) {
   return (
     <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
       {items.map(([k, v], i) => (
-        <div key={i}>
+        <div key={i} className="min-w-0">
           <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{k}</dt>
-          <dd className="mt-0.5 text-slate-900">{v ?? '—'}</dd>
+          <dd className="mt-0.5 min-w-0 break-words text-slate-900">{v ?? '—'}</dd>
         </div>
       ))}
     </dl>
@@ -219,7 +219,7 @@ export function Tabs<T extends string>({ tabs, value, onChange }: {
           aria-selected={t.value === value}
           onClick={() => onChange(t.value)}
           className={cx(
-            '-mb-px border-b-2 px-3 py-2 text-sm font-medium',
+            '-mb-px min-h-[44px] sm:min-h-0 border-b-2 px-3 py-2 text-sm font-medium',
             t.value === value ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-600 hover:text-slate-900',
           )}
         >

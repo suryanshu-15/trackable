@@ -1,3 +1,6 @@
+import { downloadViaNativeBridge } from '@/mobile/downloads';
+import { isAndroidApp } from '@/mobile/platform';
+
 /**
  * Browser API client. Every call goes through the same-origin BFF (/bff/...), which attaches
  * the session token. The server is the source of truth: nothing here caches inventory state
@@ -60,6 +63,16 @@ type Options = {
 };
 
 let redirecting = false;
+let redirectResetTimer: ReturnType<typeof setTimeout> | null = null;
+const REDIRECT_RESET_MS = 3000;
+
+export function resetAuthRedirectState() {
+  redirecting = false;
+  if (redirectResetTimer !== null) {
+    clearTimeout(redirectResetTimer);
+    redirectResetTimer = null;
+  }
+}
 
 export async function api<T = unknown>(path: string, opts: Options = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
@@ -86,10 +99,20 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
   }
 
   const requestId = resp.headers.get('x-request-id');
-  if (resp.status === 401 && typeof window !== 'undefined' && !redirecting) {
+  if (
+    resp.status === 401 &&
+    typeof window !== 'undefined' &&
+    !redirecting &&
+    !window.location.pathname.startsWith('/login')
+  ) {
     redirecting = true;
+    redirectResetTimer = setTimeout(resetAuthRedirectState, REDIRECT_RESET_MS);
     const next = encodeURIComponent(window.location.pathname + window.location.search);
-    window.location.assign(`/login?next=${next}`);
+    try {
+      window.location.replace(`/login?next=${next}`);
+    } catch {
+      resetAuthRedirectState();
+    }
   }
   if (resp.status === 204) return undefined as T;
   const text = await resp.text();
@@ -117,9 +140,27 @@ export function newIdempotencyKey(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-/** Download a protected file (export, document) through the BFF and hand it to the browser. */
+/** Download a protected file (export, document) through the BFF and hand it to the browser or Android native bridge. */
 export async function download(path: string, query?: Query): Promise<void> {
-  const resp = await fetch(bffUrl(path, query), { credentials: 'same-origin' });
+  const target = bffUrl(path, query);
+  if (isAndroidApp()) {
+    try {
+      await downloadViaNativeBridge(target);
+      return;
+    } catch (e) {
+      const nativeErr = e as Error & { status?: number; code?: string; serverRequestId?: string | null };
+      if (typeof nativeErr.status === 'number') {
+        throw new ApiError(
+          nativeErr.status,
+          { error: nativeErr.code, message: nativeErr.message },
+          nativeErr.serverRequestId ?? null,
+        );
+      }
+      throw e;
+    }
+  }
+
+  const resp = await fetch(target, { credentials: 'same-origin' });
   if (!resp.ok) {
     const body = await resp.json().catch(() => ({}));
     throw new ApiError(resp.status, body, resp.headers.get('x-request-id'));
